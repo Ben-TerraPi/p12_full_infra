@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
-import ingestion as config_db
+from ingestion import config_db
 from ingestion.clean_data import normalize_address
 
 ROOT = Path(__file__).resolve().parents[1]
