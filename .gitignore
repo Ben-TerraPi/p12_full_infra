@@ -1,0 +1,35 @@
+# Secrets et configuration locale
+.env
+*.pem
+*.key
+service-account*.json
+
+# Données RH sensibles : jamais versionnées (seul data/sample/ l'est)
+data/raw/*
+!data/raw/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+.user.yml
+profiles.yml
+
+# Outils / IDE / OS
+.vscode/*
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+
+.github/*
+docs/*

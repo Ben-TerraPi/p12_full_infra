@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL
+    uid: postgres-sport
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: reporting_ro
+    isDefault: true
+    jsonData:
+      database: ${POSTGRES_DB}
+      sslmode: disable
+      postgresVersion: 1600
+    secureJsonData:
+      password: ${REPORTING_RO_PASSWORD}
