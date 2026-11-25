@@ -133,11 +133,14 @@ def read_excel(path: Path, columns: dict[str, str]) -> list[dict]:
     for col in df.columns:
         if pd.api.types.is_datetime64_any_dtype(df[col]):
             df[col] = df[col].dt.date
-    df = df.astype(object).where(df.notna(), None)
-    for col in ("sport_declare", "moyen_deplacement"):  # espaces parasites éventuels
-        if col in df.columns:
-            df[col] = df[col].map(lambda v: v.strip() if isinstance(v, str) else v)
-    return df.to_dict("records")
+    rows = []
+    for record in df.astype(object).to_dict("records"):
+        row = {k: (None if pd.isna(v) else v) for k, v in record.items()}  # cellule vide -> NULL
+        for col in ("sport_declare", "moyen_deplacement"):  # espaces parasites éventuels
+            if isinstance(row.get(col), str):
+                row[col] = row[col].strip() or None
+        rows.append(row)
+    return rows
 
 
 def main() -> None:
