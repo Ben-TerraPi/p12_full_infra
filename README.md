@@ -46,7 +46,7 @@ On reçoit les données RH et sportives, on vérifie que les déclarations de d�
 
 Les quatre étapes du flux principal
 - Collecter : on lit les deux fichiers Excel, on interroge Google Maps pour la distance domicile-travail, et un script Python simule les activités des 12 derniers mois.
-- Stocker : tout va dans PostgreSQL, rangé en couches. raw contient les données brutes (et personnelles), core les données nettoyées, marts les résultats prêts à lire.
+- Stocker : tout va dans PostgreSQL, rangé en couches. raw contient les données brutes (et personnelles), clean les données nettoyées, marts les résultats prêts à lire.
 - Transformer : dbt applique les règles métier en SQL pour savoir qui a droit à la prime et aux journées, et à quel coût.
 - Restituer : Superset lit les résultats et les affiche.
 
