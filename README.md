@@ -40,7 +40,7 @@ La source PostgreSQL de Grafana est déjà configurée.
 
 ## Workflow
 
-![workflow](images\détail_projet.png)
+![workflow](images/détail_projet.png)
 
 On reçoit les données RH et sportives, on vérifie que les déclarations de déplacement sont crédibles, on simule des activités sportives, puis on calcule combien coûtent la prime et les journées bien-être. Chaque nouvelle activité est annoncée sur Slack et apparaît dans un tableau de bord.
 
