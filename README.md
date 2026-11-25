@@ -37,3 +37,20 @@ La source PostgreSQL de Grafana est déjà configurée.
 - 3 rôles : `pipeline_rw` (écriture), `reporting_ro` (lecture seule sur `marts`), `kestra` (sa propre base).
 - Données personnelles confinées au schéma `raw` ; jamais dans `clean`, `marts` ni les logs.
 - Secrets dans `.env` (ignoré par Git) ; fichiers RH dans `data/raw/` (ignoré par Git).
+
+## Workflow
+
+![workflow](images\détail_projet.png)
+
+On reçoit les données RH et sportives, on vérifie que les déclarations de déplacement sont crédibles, on simule des activités sportives, puis on calcule combien coûtent la prime et les journées bien-être. Chaque nouvelle activité est annoncée sur Slack et apparaît dans un tableau de bord.
+
+Les quatre étapes du flux principal
+- Collecter : on lit les deux fichiers Excel, on interroge Google Maps pour la distance domicile-travail, et un script Python simule les activités des 12 derniers mois.
+- Stocker : tout va dans PostgreSQL, rangé en couches. raw contient les données brutes (et personnelles), core les données nettoyées, marts les résultats prêts à lire.
+- Transformer : dbt applique les règles métier en SQL pour savoir qui a droit à la prime et aux journées, et à quel coût.
+- Restituer : Superset lit les résultats et les affiche.
+
+Les trois fonctions en parallèle
+- Notifier : dès qu'une activité est insérée, un petit programme envoie le message sur Slack.
+- Contrôler : des tests vérifient les données (distances négatives, dates invalides, déclaration incohérente) et mettent les lignes douteuses de côté au lieu de les supprimer.
+- Surveiller : Grafana montre si le pipeline tourne bien et combien de lignes il traite.
