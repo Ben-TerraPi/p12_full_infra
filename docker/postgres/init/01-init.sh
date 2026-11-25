@@ -23,10 +23,10 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 -- 3 schémas ---------------------------------------------------------------------------
 CREATE SCHEMA raw    AUTHORIZATION pipeline_rw;  -- sources brutes, avec données personnelles
-CREATE SCHEMA core   AUTHORIZATION pipeline_rw;  -- paramètres, référentiels, données nettoyées, rejets
+CREATE SCHEMA clean   AUTHORIZATION pipeline_rw;  -- paramètres, référentiels, données nettoyées, rejets
 CREATE SCHEMA marts  AUTHORIZATION pipeline_rw;  -- résultats pour Superset et Grafana
 
--- La restitution ne lit que marts (jamais raw ni core) ------------------------------------
+-- La restitution ne lit que marts (jamais raw ni clean) ------------------------------------
 GRANT USAGE ON SCHEMA marts TO reporting_ro;
 ALTER DEFAULT PRIVILEGES FOR ROLE pipeline_rw IN SCHEMA marts
   GRANT SELECT ON TABLES TO reporting_ro;

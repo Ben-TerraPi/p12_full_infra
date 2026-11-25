@@ -19,7 +19,7 @@ Le script d'initialisation de PostgreSQL ne s'exécute qu'à la création du vol
 
 | Service | URL | Rôle |
 |---|---|---|
-| PostgreSQL | `localhost:5432` | Données : schémas `raw`, `core`, `marts` |
+| PostgreSQL | `localhost:5432` | Données : schémas `raw`, `clean`, `marts` |
 | Kestra | http://localhost:8080 | Orchestration (compte administrateur à créer au premier accès) |
 | Superset | http://localhost:8088 | Restitution (utilisateur `admin`, mot de passe `SUPERSET_ADMIN_PASSWORD`) |
 | Grafana | http://localhost:3000 | Suivi du pipeline (utilisateur `admin`, mot de passe `GRAFANA_ADMIN_PASSWORD`) |
@@ -35,5 +35,5 @@ La source PostgreSQL de Grafana est déjà configurée.
 ## Sécurité
 
 - 3 rôles : `pipeline_rw` (écriture), `reporting_ro` (lecture seule sur `marts`), `kestra` (sa propre base).
-- Données personnelles confinées au schéma `raw` ; jamais dans `core`, `marts` ni les logs.
+- Données personnelles confinées au schéma `raw` ; jamais dans `clean`, `marts` ni les logs.
 - Secrets dans `.env` (ignoré par Git) ; fichiers RH dans `data/raw/` (ignoré par Git).
