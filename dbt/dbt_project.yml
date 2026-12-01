@@ -1,0 +1,10 @@
+name: sport_poc
+version: "1.0.0"
+config-version: 2
+profile: sport_poc
+
+models:
+  sport_poc:
+    # Vues : toujours à jour sans relancer dbt (changement de taux, nouvelle activité).
+    # Pour un gros volume, passer en `table` ou `incremental`.
+    +materialized: view

@@ -1,0 +1,64 @@
+version: 2
+
+# Tables de la phase 1 à 3 et tests sur les sources, puis tests sur les résultats.
+sources:
+  - name: clean
+    schema: clean
+    tables:
+      - name: config_parametres
+      - name: ref_sport
+      - name: ref_mode_deplacement
+
+      - name: dim_salarie
+        columns:
+          - name: id_salarie
+            data_tests: [unique, not_null]
+          - name: salaire_brut
+            data_tests: [not_null]
+          - name: moyen_deplacement
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('clean', 'ref_mode_deplacement')
+                    field: moyen_deplacement
+
+      - name: fact_activite
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+          - name: id_salarie
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('clean', 'dim_salarie')
+                    field: id_salarie
+          - name: source
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['historique', 'live']
+
+      - name: fact_trajet_valide
+        columns:
+          - name: id_salarie
+            data_tests: [unique, not_null]
+          - name: statut
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['valide', 'incoherent', 'non_verifiable', 'non_concerne']
+
+models:
+  - name: eligibilite_salarie
+    columns:
+      - name: id_salarie
+        data_tests: [unique, not_null]
+      - name: montant_prime
+        data_tests: [not_null]
+      - name: cout_jours
+        data_tests: [not_null]
+
+  - name: kpi_cout
+    columns:
+      - name: bu
+        data_tests: [unique, not_null]
