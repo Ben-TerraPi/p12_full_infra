@@ -62,3 +62,20 @@ flowchart TD
     C --> D["4. Transformations & Tests<br/>(dbt build)"]
     D --> E["5. Notifications live<br/>(send_slack.py)"]
 ```
+
+## Séquence de commande
+
+1. Rechargement des tables sources et référentiels
+python -m ingestion.load_data
+
+2. Recalcul des trajets domicile-travail
+python -m ingestion.calcul_routes
+
+3. Régénération de l'historique d'activités
+python -m generator.generate_activities
+
+4. Recalcul des marts et passage des tests dbt
+cd dbt
+dotenv -f ../.env run -- dbt build
+cd ..
+
