@@ -35,9 +35,9 @@ Ce fichier est un **suivi vivant** : cocher les cases au fil de l'avancement et 
 - [x] Recalcul d'historique (`--full-refresh`) piloté par la config
 
 ### Phase 5 : Slack
-- [ ] Webhook ou app Slack (workspace gratuit), channel dédié
-- [ ] Générateur de messages par type d'activité, emojis, commentaire
-- [ ] Listener `LISTEN/NOTIFY`, champ `slack_envoye`, tests d'idempotence
+- [x] Webhook ou app Slack (workspace gratuit), channel dédié
+- [x] Générateur de messages par type d'activité, emojis, commentaire
+- [x] Script `notifier/send_slack.py`, champ `slack_envoye`, verrouillage SKIP LOCKED et idempotence
 
 ### Phase 6 : orchestration et monitoring
 - [ ] Flows Kestra : chargement initial, validation des trajets, génération, dbt, qualité, changement de paramètre (input)
