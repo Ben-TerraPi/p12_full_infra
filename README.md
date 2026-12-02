@@ -54,3 +54,11 @@ Les trois fonctions en parallèle
 - Notifier : dès qu'une activité est insérée, un petit programme envoie le message sur Slack.
 - Contrôler : des tests vérifient les données (distances négatives, dates invalides, déclaration incohérente) et mettent les lignes douteuses de côté au lieu de les supprimer.
 - Surveiller : Grafana montre si le pipeline tourne bien et combien de lignes il traite.
+
+```mermaid
+flowchart TD
+    A["1. Ingestion sources<br/>(load_data.py)"] --> B["2. Validation trajets<br/>(calcul_routes.py)"]
+    B --> C["3. Simulation activités<br/>(generate_activities.py)"]
+    C --> D["4. Transformations & Tests<br/>(dbt build)"]
+    D --> E["5. Notifications live<br/>(send_slack.py)"]
+```
