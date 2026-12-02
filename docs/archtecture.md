@@ -1,0 +1,164 @@
+# Modèle de Données (Architecture Medallion)
+
+Ce document présente le modèle entité-relation (ERD) du projet, structuré en trois couches : **RAW** (ingestion), **CLEAN** (normalisation et faits) et **MARTS** (vues métier dbt).
+
+## Diagramme Entité-Relation
+
+```mermaid
+---
+title: Architecture Data - Primes & Bien-être Salariés
+---
+erDiagram
+    direction TB
+
+    %% ==========================================
+    %% COUCHE RAW (Ingestion brute)
+    %% ==========================================
+    raw_rh_salaries {
+        int id_salarie PK
+        text nom
+        text prenom
+        date date_naissance
+        text bu
+        date date_embauche
+        int salaire_brut
+        text type_contrat
+        int jours_cp
+        text adresse_domicile
+        text moyen_deplacement
+        timestamptz charge_le
+    }
+
+    raw_sport_declare {
+        int id_salarie PK, FK
+        text sport_declare
+        timestamptz charge_le
+    }
+
+    raw_adresses_salaries {
+        int id_salarie PK, FK
+        text adresse_normalisee
+        boolean adresse_approximative
+        text_array anomalies
+    }
+
+    raw_route_cache {
+        text adresse_normalisee PK
+        text destination PK
+        text mode PK
+        int distance_m
+        int duree_s
+        text statut_api
+        timestamptz appele_le
+    }
+
+    %% ==========================================
+    %% COUCHE CLEAN (Modèle dimensionnel)
+    %% ==========================================
+    clean_dim_salarie {
+        int id_salarie PK
+        text bu
+        int salaire_brut
+        text type_contrat
+        date date_embauche
+        text moyen_deplacement FK
+        text sport FK
+    }
+
+    clean_ref_sport {
+        text sport_declare PK
+        text type_activite
+        boolean avec_distance
+    }
+
+    clean_ref_mode_deplacement {
+        text moyen_deplacement PK
+        boolean eligible_prime
+        text mode_google_maps
+        text seuil_param
+    }
+
+    clean_fact_trajet_valide {
+        int id_salarie PK, FK
+        text moyen_deplacement
+        text mode_google_maps
+        numeric distance_km
+        numeric seuil_km
+        text statut
+        boolean adresse_approximative
+        timestamptz calcule_le
+    }
+
+    clean_fact_activite {
+        bigint id PK
+        int id_salarie FK
+        timestamptz date_debut
+        timestamptz date_fin
+        int duree_s
+        text type_activite
+        numeric distance_m
+        text commentaire
+        text source
+        boolean slack_envoye
+    }
+
+    clean_config_parametres {
+        text cle PK
+        text valeur
+        date date_effet PK
+    }
+
+    clean_rejets {
+        bigint id PK
+        text etape
+        text table_source
+        text cle
+        text regle
+        text severite
+        text detail
+        timestamptz detecte_le
+    }
+
+    %% ==========================================
+    %% COUCHE MARTS (Vues dbt)
+    %% ==========================================
+    marts_eligibilite_salarie {
+        int id_salarie PK
+        text bu
+        int salaire_brut
+        boolean eligible_prime
+        numeric montant_prime
+        int nb_activites_12m
+        boolean eligible_bien_etre
+        int jours_bien_etre
+        numeric cout_bien_etre
+    }
+
+    %% ==========================================
+    %% RELATIONS INTRA-COUCHES
+    %% ==========================================
+    raw_rh_salaries ||--o| raw_sport_declare : "1-à-1 ou 0"
+    raw_rh_salaries ||--|| raw_adresses_salaries : "1-à-1"
+    raw_adresses_salaries }o--|| raw_route_cache : "distance"
+
+    clean_dim_salarie ||--o| clean_fact_trajet_valide : "validation trajet"
+    clean_dim_salarie ||--o{ clean_fact_activite : "pratique"
+    clean_dim_salarie }o--|| clean_ref_sport : "normalise"
+    clean_dim_salarie }o--|| clean_ref_mode_deplacement : "normalise"
+    clean_ref_mode_deplacement }o--|| clean_config_parametres : "seuil_param"
+
+    %% ==========================================
+    %% LIGNAGE INTER-COUCHES (Data Lineage)
+    %% ==========================================
+    raw_rh_salaries ||..|| clean_dim_salarie : "alimente"
+    raw_route_cache }o..|| clean_fact_trajet_valide : "calcule"
+    clean_dim_salarie ||..|| marts_eligibilite_salarie : "agrège"
+```
+
+## Légende des couches
+
+| Couche | Préfixe | Rôle |
+| :--- | :--- | :--- |
+| **Raw** | `raw_` | Données brutes issues des sources (RH, formulaires, cache API Google Maps). |
+| **Clean** | `clean_` | Données nettoyées, normalisées et structurées en étoile (dimensions, faits, référentiels et rejets). |
+| **Marts** | `marts_` | Modèles finaux exposés pour le reporting et le calcul des droits salariés. |

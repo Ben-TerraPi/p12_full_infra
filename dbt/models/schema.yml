@@ -41,7 +41,13 @@ sources:
       - name: fact_trajet_valide
         columns:
           - name: id_salarie
-            data_tests: [unique, not_null]
+            data_tests:
+              - unique
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('clean', 'dim_salarie')
+                    field: id_salarie
           - name: statut
             data_tests:
               - accepted_values:
