@@ -2,8 +2,8 @@
 construit clean.dim_salarie et enregistre les anomalies dans clean.rejets.
 
 Usage (depuis la racine du dépôt, venv activé) :
-    python -m src.load_data
-    python -m src.load_data --rh chemin/rh.xlsx --sport chemin/sport.xlsx
+    python -m ingestion.load_data
+    python -m ingestion.load_data --rh chemin/rh.xlsx --sport chemin/sport.xlsx
 
 Idempotent : un rejeu recharge les sources et reconstruit les tables dérivées sans doublon.
 Aucune donnée personnelle n'est affichée ni écrite dans clean.rejets.
@@ -19,8 +19,8 @@ from ingestion import config_db
 from ingestion.clean_data import normalize_address
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_RH = ROOT / "data" / "raw" / "Données_RH.xlsx"
-DEFAULT_SPORT = ROOT / "data" / "raw" / "Données_Sportive.xlsx"
+DEFAULT_RH = ROOT / "data" / "raw" / "Donnees_RH.xlsx"
+DEFAULT_SPORT = ROOT / "data" / "raw" / "Donnees_Sportive.xlsx"
 
 RH_COLUMNS = {
     "ID salarié": "id_salarie",
