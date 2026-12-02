@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS clean.config_parametres (
 );
 
 CREATE TABLE IF NOT EXISTS clean.ref_sport (
-    sport_declare  text PRIMARY KEY,
+    id_sport       serial PRIMARY KEY,
+    sport_declare  text    NOT NULL UNIQUE,
     type_activite  text    NOT NULL,
     avec_distance  boolean NOT NULL
 );
@@ -58,6 +59,7 @@ CREATE TABLE IF NOT EXISTS clean.dim_salarie (
     type_contrat      text,
     date_embauche     date,
     moyen_deplacement text,
+    id_sport          integer,
     sport             text
 );
 

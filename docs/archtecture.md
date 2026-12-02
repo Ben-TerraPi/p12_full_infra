@@ -62,11 +62,13 @@ erDiagram
         text type_contrat
         date date_embauche
         text moyen_deplacement FK
-        text sport FK
+        int id_sport FK
+        text sport
     }
 
     clean_ref_sport {
-        text sport_declare PK
+        int id_sport PK
+        text sport_declare
         text type_activite
         boolean avec_distance
     }
@@ -141,10 +143,10 @@ erDiagram
     raw_rh_salaries ||--|| raw_adresses_salaries : "1-à-1"
     raw_adresses_salaries }o--|| raw_route_cache : "distance"
 
-    clean_dim_salarie ||--o| clean_fact_trajet_valide : "validation trajet"
+    clean_dim_salarie ||--o| clean_fact_trajet_valide : "extension 1-1 (outrigger)"
     clean_dim_salarie ||--o{ clean_fact_activite : "pratique"
-    clean_dim_salarie }o--|| clean_ref_sport : "normalise"
-    clean_dim_salarie }o--|| clean_ref_mode_deplacement : "normalise"
+    clean_dim_salarie }o--o| clean_ref_sport : "id_sport"
+    clean_dim_salarie }o--|| clean_ref_mode_deplacement : "moyen_deplacement"
     clean_ref_mode_deplacement }o--|| clean_config_parametres : "seuil_param"
 
     %% ==========================================
@@ -162,3 +164,14 @@ erDiagram
 | **Raw** | `raw_` | Données brutes issues des sources (RH, formulaires, cache API Google Maps). |
 | **Clean** | `clean_` | Données nettoyées, normalisées et structurées en étoile (dimensions, faits, référentiels et rejets). |
 | **Marts** | `marts_` | Modèles finaux exposés pour le reporting et le calcul des droits salariés. |
+
+## Choix de modélisation et bonnes pratiques
+
+1. **Dénormalisation de `dim_salarie` (Star Schema vs Flocon)** :
+   - Les attributs `bu` et `type_contrat` sont conservés directement dans `clean.dim_salarie`. Créer des dimensions dédiées (`dim_bu`) relèverait d'un schéma en flocon injustifié au vu du faible nombre de modalités et de l'absence d'attributs hiérarchiques propres.
+2. **Protection des PII (RGPD)** :
+   - Les coordonnées postales (`adresse_domicile`, `adresse_normalisee`) restent strictement confinées dans `raw`.
+   - `clean.fact_trajet_valide` n'expose que les métriques anonymisées (`distance_km`, `statut`).
+3. **Intégrité référentielle en Data Warehouse ELT** :
+   - Les tables dimensionnelles conservent des clés primaires naturelles ou techniques explicites.
+   - L'intégrité entre faits et dimensions est contrôlée via les tests dbt (`relationships`) et la table d'audit `clean.rejets`, évitant ainsi les verrous de clés étrangères PostgreSQL lors des réinjections idempotentes.

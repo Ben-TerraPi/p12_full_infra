@@ -172,7 +172,8 @@ def main() -> None:
             [(k, v, CONFIG_EFFECTIVE_DATE) for k, v in CONFIG_DEFAULTS],
         )
         cur.executemany(
-            "INSERT INTO clean.ref_sport VALUES (%s, %s, %s) ON CONFLICT (sport_declare) DO UPDATE "
+            "INSERT INTO clean.ref_sport (sport_declare, type_activite, avec_distance) "
+            "VALUES (%s, %s, %s) ON CONFLICT (sport_declare) DO UPDATE "
             "SET type_activite = EXCLUDED.type_activite, avec_distance = EXCLUDED.avec_distance",
             REF_SPORT,
         )
@@ -207,9 +208,10 @@ def main() -> None:
         cur.execute(
             """
             TRUNCATE clean.dim_salarie;
-            INSERT INTO clean.dim_salarie
+            INSERT INTO clean.dim_salarie (id_salarie, bu, salaire_brut, type_contrat, date_embauche,
+                                           moyen_deplacement, id_sport, sport)
             SELECT r.id_salarie, r.bu, r.salaire_brut, r.type_contrat, r.date_embauche,
-                   r.moyen_deplacement, rs.type_activite
+                   r.moyen_deplacement, rs.id_sport, rs.type_activite
             FROM raw.rh_salaries r
             LEFT JOIN raw.sport_declare s USING (id_salarie)
             LEFT JOIN clean.ref_sport rs ON rs.sport_declare = s.sport_declare

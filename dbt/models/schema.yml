@@ -7,6 +7,9 @@ sources:
     tables:
       - name: config_parametres
       - name: ref_sport
+        columns:
+          - name: id_sport
+            data_tests: [unique, not_null]
       - name: ref_mode_deplacement
 
       - name: dim_salarie
@@ -21,6 +24,12 @@ sources:
                   arguments:
                     to: source('clean', 'ref_mode_deplacement')
                     field: moyen_deplacement
+          - name: id_sport
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('clean', 'ref_sport')
+                    field: id_sport
 
       - name: fact_activite
         columns:
