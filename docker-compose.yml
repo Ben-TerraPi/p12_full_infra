@@ -25,7 +25,11 @@ services:
       retries: 20
 
   kestra:
-    image: kestra/kestra:latest
+    build:
+      context: ./docker/kestra
+      args:
+        KESTRA_VERSION: ${KESTRA_VERSION:-latest}
+    image: sport-poc/kestra
     container_name: sport_kestra
     restart: unless-stopped
     command: server standalone
@@ -49,6 +53,7 @@ services:
           url: http://localhost:8080/
     volumes:
       - kestra_data:/app/storage
+      - ./:/workspace   # le dépôt, pour que les flows lancent les scripts
       # Phase 6 : pour exécuter des tâches dans des conteneurs (dbt, Python), décommenter.
       # Le socket Docker donne un accès root à l'hôte : acceptable pour un POC local seulement.
       # - /var/run/docker.sock:/var/run/docker.sock

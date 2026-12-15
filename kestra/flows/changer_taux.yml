@@ -1,0 +1,57 @@
+id: changer_taux
+namespace: sport_poc
+description: |
+  Démonstration : change le taux de la prime sportive (en pourcentage du salaire annuel brut).
+  Les vues de résultats lisent le paramètre directement : le coût est recalculé immédiatement.
+  Rejouer avec 5 pour revenir à la valeur initiale.
+
+inputs:
+  - id: taux_pourcent
+    type: FLOAT
+    required: true
+    defaults: 5
+    description: Taux de la prime en pourcentage (par exemple 7 pour 7 %)
+
+tasks:
+  - id: modifier_parametre
+    type: io.kestra.plugin.scripts.python.Script
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+      TAUX_POURCENT: "{{ inputs.taux_pourcent }}"
+    script: |
+      import os
+      import sys
+
+      from ingestion import config_db as db
+
+      taux = round(float(os.environ["TAUX_POURCENT"]) / 100, 4)
+      if not 0 <= taux <= 1:
+          sys.exit("Le taux doit être compris entre 0 et 100 %")
+
+      KPI = "SELECT max(taux_prime), sum(nb_beneficiaires_prime), sum(cout_prime), sum(cout_total) FROM marts.kpi_cout"
+
+
+      def eur(value):
+          return f"{float(value):,.2f}".replace(",", " ").replace(".", ",") + " €"
+
+
+      def show(label, row):
+          rate, nb, prime, total = row
+          print(f"{label} : taux {float(rate) * 100:g} % | {nb} bénéficiaires | "
+                f"prime {eur(prime)} | coût total {eur(total)}")
+
+
+      with db.connect() as conn, conn.cursor() as cur:
+          cur.execute(KPI)
+          show("Avant", cur.fetchone())
+          cur.execute(
+              "INSERT INTO clean.config_parametres (cle, valeur, date_effet) "
+              "VALUES ('taux_prime', %s, current_date) "
+              "ON CONFLICT (cle, date_effet) DO UPDATE SET valeur = EXCLUDED.valeur",
+              (str(taux),),
+          )
+          cur.execute(KPI)
+          show("Après", cur.fetchone())

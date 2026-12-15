@@ -1,0 +1,54 @@
+id: nouvelle_activite
+namespace: sport_poc
+description: |
+  Démonstration : ajoute une activité en mode live puis l'annonce aussitôt sur Slack.
+  Tous les champs sont facultatifs (valeurs aléatoires si vides). Éviter les guillemets
+  doubles dans le commentaire.
+
+inputs:
+  - id: employe
+    type: INT
+    required: false
+    description: Identifiant du salarié (doit avoir un sport déclaré)
+  - id: type_activite
+    type: STRING
+    required: false
+    description: Type d'activité, par exemple Course à pied (par défaut, le sport du salarié)
+  - id: km
+    type: FLOAT
+    required: false
+    description: Distance en km (uniquement pour les sports avec distance)
+  - id: minutes
+    type: FLOAT
+    required: false
+    description: Durée en minutes
+  - id: commentaire
+    type: STRING
+    required: false
+
+tasks:
+  - id: ajouter_activite
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - >-
+        cd /workspace && python3 -m generator.generate_activities live
+        {% if inputs.employe is not empty %}--employe {{ inputs.employe }}{% endif %}
+        {% if inputs.type_activite is not empty %}--type "{{ inputs.type_activite }}"{% endif %}
+        {% if inputs.km is not empty %}--km {{ inputs.km }}{% endif %}
+        {% if inputs.minutes is not empty %}--minutes {{ inputs.minutes }}{% endif %}
+        {% if inputs.commentaire is not empty %}--commentaire "{{ inputs.commentaire }}"{% endif %}
+
+  - id: annoncer_sur_slack
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m notifier.send_slack
