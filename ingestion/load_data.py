@@ -19,8 +19,8 @@ from ingestion import config_db
 from ingestion.clean_data import normalize_address
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_RH = ROOT / "data" / "raw" / "Donnees_RH.xlsx"
-DEFAULT_SPORT = ROOT / "data" / "raw" / "Donnees_Sportive.xlsx"
+DEFAULT_RH = ROOT / "data" / "raw" / "rh_salaries.xlsx"
+DEFAULT_SPORT = ROOT / "data" / "raw" / "sport_declare.xlsx"
 
 RH_COLUMNS = {
     "ID salarié": "id_salarie",
