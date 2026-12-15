@@ -77,3 +77,12 @@ models:
     columns:
       - name: bu
         data_tests: [unique, not_null]
+
+  - name: kpi_activites_mensuelles
+    columns:
+      - name: mois
+        data_tests: [not_null]
+      - name: bu
+        data_tests: [not_null]
+      - name: type_activite
+        data_tests: [not_null]
