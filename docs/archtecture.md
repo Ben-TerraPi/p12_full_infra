@@ -136,6 +136,30 @@ erDiagram
         numeric cout_bien_etre
     }
 
+    marts_kpi_cout {
+        text bu PK
+        int nb_salaries
+        bigint masse_salariale
+        int nb_beneficiaires_prime
+        numeric cout_prime
+        int nb_beneficiaires_bien_etre
+        int jours_bien_etre
+        numeric cout_jours
+        numeric cout_total
+        numeric part_masse_salariale_pct
+        numeric taux_prime
+    }
+
+    marts_kpi_activites_mensuelles {
+        date mois PK
+        text bu PK
+        text type_activite PK
+        int nb_activites
+        int nb_salaries_actifs
+        numeric distance_km
+        numeric duree_h
+    }
+
     %% ==========================================
     %% RELATIONS INTRA-COUCHES
     %% ==========================================
@@ -155,6 +179,9 @@ erDiagram
     raw_rh_salaries ||..|| clean_dim_salarie : "alimente"
     raw_route_cache }o..|| clean_fact_trajet_valide : "calcule"
     clean_dim_salarie ||..|| marts_eligibilite_salarie : "agrège"
+    marts_eligibilite_salarie ||..|{ marts_kpi_cout : "agrège par BU"
+    clean_fact_activite }o..|| marts_kpi_activites_mensuelles : "agrège par mois/BU"
+    clean_dim_salarie ||..|{ marts_kpi_activites_mensuelles : "joint BU"
 ```
 
 ## Légende des couches
