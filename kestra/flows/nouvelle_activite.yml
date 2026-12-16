@@ -52,3 +52,23 @@ tasks:
       PYTHONPATH: /workspace
     commands:
       - cd /workspace && python3 -m notifier.send_slack
+  - id: suivi
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m monitoring.log_run --flow {{ flow.id }} --execution {{ execution.id }} --state SUCCESS --start "{{ execution.startDate }}"
+
+errors:
+  - id: suivi_echec
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m monitoring.log_run --flow {{ flow.id }} --execution {{ execution.id }} --state FAILED --start "{{ execution.startDate }}"
