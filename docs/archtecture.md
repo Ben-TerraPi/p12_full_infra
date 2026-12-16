@@ -160,6 +160,21 @@ erDiagram
         numeric duree_h
     }
 
+    marts_suivi_pipeline {
+        bigint id PK
+        timestamptz enregistre_le
+        text flow
+        text execution_id
+        text statut
+        numeric duree_s
+        int nb_salaries
+        int nb_activites
+        int nb_activites_live
+        int nb_trajets_verifies
+        int nb_rejets
+        int nb_a_annoncer
+    }
+
     %% ==========================================
     %% RELATIONS INTRA-COUCHES
     %% ==========================================
@@ -182,6 +197,7 @@ erDiagram
     marts_eligibilite_salarie ||..|{ marts_kpi_cout : "agrège par BU"
     clean_fact_activite }o..|| marts_kpi_activites_mensuelles : "agrège par mois/BU"
     clean_dim_salarie ||..|{ marts_kpi_activites_mensuelles : "joint BU"
+    clean_rejets }o..o| marts_suivi_pipeline : "volumétrie"
 ```
 
 ## Légende des couches
@@ -190,7 +206,12 @@ erDiagram
 | :--- | :--- | :--- |
 | **Raw** | `raw_` | Données brutes issues des sources (RH, formulaires, cache API Google Maps). |
 | **Clean** | `clean_` | Données nettoyées, normalisées et structurées en étoile (dimensions, faits, référentiels et rejets). |
-| **Marts** | `marts_` | Modèles finaux exposés pour le reporting et le calcul des droits salariés. |
+| **Marts** | `marts_` | Modèles finaux exposés pour le reporting et le calcul des droits salariés et le monitoring (suivi_pipeline). |
+
+### Caractéristiques de la table `marts.suivi_pipeline` :
+- **Clé primaire** : `id bigserial PRIMARY KEY` (clé surrogate incrémentale).
+- **Rôle** : Historisation des exécutions Kestra (`pipeline_complet`, `notifier_slack`, `changer_taux`).
+- **Lecture** : Utilisée directement par le panneau Grafana via le rôle en lecture seule `reporting_ro`.
 
 ## Choix de modélisation et bonnes pratiques
 
