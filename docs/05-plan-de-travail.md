@@ -40,8 +40,8 @@ Ce fichier est un **suivi vivant** : cocher les cases au fil de l'avancement et 
 - [x] Script `notifier/send_slack.py`, champ `slack_envoye`, verrouillage SKIP LOCKED et idempotence
 
 ### Phase 6 : orchestration et monitoring
-- [ ] Flows Kestra : chargement initial, validation des trajets, génération, dbt, qualité, changement de paramètre (input)
-- [ ] Table `marts.suivi_pipeline` alimentée par les flows ; dashboard Grafana (volumétrie, statut, durée) ; alerte Slack en cas d'échec
+- [x] Flows Kestra : chargement initial, validation des trajets, génération, dbt, qualité, changement de paramètre (input)
+- [x] Table `marts.suivi_pipeline` alimentée par les flows ; dashboard Grafana (volumétrie, statut, durée) ; alerte Slack en cas d'échec
 
 ### Phase 7 : restitution
 - [ ] Connexion Superset (rôle lecture seule), datasets sur `marts`
