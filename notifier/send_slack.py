@@ -59,12 +59,12 @@ GENERIC_TEMPLATES = [
 ]
 
 CLAIM = """
-SELECT a.id, a.type_activite, a.distance_m, a.duree_s, a.commentaire,
+SELECT a.id_activite, a.type_activite, a.distance_m, a.duree_s, a.commentaire,
        coalesce(r.prenom || ' ' || r.nom, 'Un collègue') AS nom
 FROM clean.fact_activite a
 LEFT JOIN raw.rh_salaries r USING (id_salarie)
 WHERE NOT a.slack_envoye
-ORDER BY a.date_fin, a.id
+ORDER BY a.date_fin, a.id_activite
 LIMIT 1
 FOR UPDATE OF a SKIP LOCKED
 """
@@ -168,7 +168,7 @@ def main() -> None:
                 if post_to_slack(webhook_url, message):
                     cur.execute(
                         "UPDATE clean.fact_activite SET slack_envoye = true, slack_envoye_le = now() "
-                        "WHERE id = %s",
+                        "WHERE id_activite = %s",
                         (activity_id,),
                     )
                     sent += 1

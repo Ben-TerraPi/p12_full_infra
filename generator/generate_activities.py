@@ -24,7 +24,7 @@ from ingestion import config_db as db
 
 DDL = """
 CREATE TABLE IF NOT EXISTS clean.fact_activite (
-    id              bigserial PRIMARY KEY,
+    id_activite     bigserial PRIMARY KEY,
     id_salarie      integer     NOT NULL,
     date_debut      timestamptz NOT NULL,
     date_fin        timestamptz NOT NULL,
@@ -230,7 +230,7 @@ def run_live(args) -> None:
             "INSERT INTO clean.fact_activite (id_salarie, date_debut, date_fin, type_activite, "
             "distance_m, commentaire, source, slack_envoye) "
             "VALUES (%s, now() - make_interval(secs => %s), now(), %s, %s, %s, 'live', false) "
-            "RETURNING id",
+            "RETURNING id_activite",
             (id_salarie, duration_s, sport, distance_m, comment),
         )
         activity_id = cur.fetchone()[0]

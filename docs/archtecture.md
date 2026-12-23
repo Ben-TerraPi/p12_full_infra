@@ -89,7 +89,7 @@ erDiagram
     }
 
     clean_fact_activite {
-        bigint id PK
+        bigint id_activite PK
         int id_salarie FK
         timestamptz date_debut
         timestamptz date_fin
@@ -108,7 +108,7 @@ erDiagram
     }
 
     clean_rejets {
-        bigint id PK
+        bigint id_rejet PK
         text etape
         text table_source
         text cle
@@ -158,7 +158,7 @@ erDiagram
     }
 
     marts_activites_live {
-        bigint id PK
+        bigint id_activite PK
         timestamptz horodatage
         int id_salarie FK
         text bu
@@ -170,7 +170,7 @@ erDiagram
     }
 
     marts_suivi_pipeline {
-        bigint id PK
+        bigint id_suivi PK
         timestamptz enregistre_le
         text flow
         text execution_id
@@ -213,7 +213,7 @@ erDiagram
 | **Marts** | `marts_` | Modèles finaux exposés pour le reporting et le calcul des droits salariés et le monitoring (suivi_pipeline). |
 
 ### Caractéristiques de la table `marts.suivi_pipeline` :
-- **Clé primaire** : `id bigserial PRIMARY KEY` (clé surrogate incrémentale).
+- **Clé primaire** : `id_suivi bigserial PRIMARY KEY` (clé surrogate incrémentale).
 - **Rôle** : Historisation des exécutions Kestra (`pipeline_complet`, `notifier_slack`, `changer_taux`).
 - **Lecture** : Utilisée directement par le panneau Grafana via le rôle en lecture seule `reporting_ro`.
 

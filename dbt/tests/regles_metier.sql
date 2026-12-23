@@ -1,11 +1,11 @@
 -- Règles métier et de cohérence. Chaque ligne renvoyée est une anomalie, avec la règle enfreinte.
 -- Zéro ligne = test réussi.
-select 'activite_valeurs_invalides' as regle, id::text as cle
+select 'activite_valeurs_invalides' as regle, id_activite::text as cle
 from {{ source('clean', 'fact_activite') }}
 where distance_m < 0 or date_fin <= date_debut or date_debut > now()
 
 union all
-select 'activite_type_inconnu', a.id::text
+select 'activite_type_inconnu', a.id_activite::text
 from {{ source('clean', 'fact_activite') }} a
 left join (select distinct type_activite from {{ source('clean', 'ref_sport') }}) r using (type_activite)
 where r.type_activite is null

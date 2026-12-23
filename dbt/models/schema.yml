@@ -38,7 +38,7 @@ sources:
 
       - name: fact_activite
         columns:
-          - name: id
+          - name: id_activite
             data_tests: [unique, not_null]
           - name: id_salarie
             data_tests:
@@ -94,5 +94,5 @@ models:
 
   - name: activites_live
     columns:
-      - name: id
+      - name: id_activite
         data_tests: [unique, not_null]

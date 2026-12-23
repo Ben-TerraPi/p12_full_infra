@@ -30,7 +30,7 @@ KESTRA_URL = "http://localhost:8080/ui/main/executions"
 
 DDL = """
 CREATE TABLE IF NOT EXISTS marts.suivi_pipeline (
-    id                 bigserial PRIMARY KEY,
+    id_suivi           bigserial PRIMARY KEY,
     enregistre_le      timestamptz NOT NULL DEFAULT now(),
     flow               text NOT NULL,
     execution_id       text,
@@ -99,7 +99,7 @@ def main() -> None:
     with db.connect() as conn, conn.cursor() as cur:
         cur.execute(DDL)
         cur.execute(
-            "SELECT statut FROM marts.suivi_pipeline WHERE flow = %s ORDER BY id DESC LIMIT 1",
+            "SELECT statut FROM marts.suivi_pipeline WHERE flow = %s ORDER BY id_suivi DESC LIMIT 1",
             (args.flow,),
         )
         row = cur.fetchone()

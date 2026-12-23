@@ -1,6 +1,6 @@
 -- Activités générées en direct (mode live pour la démo)
 select
-    a.id,
+    a.id_activite,
     a.date_debut at time zone 'Europe/Paris' as horodatage,
     a.id_salarie,
     d.bu,

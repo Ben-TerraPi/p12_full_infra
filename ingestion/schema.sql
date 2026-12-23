@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS clean.dim_salarie (
 );
 
 CREATE TABLE IF NOT EXISTS clean.rejets (
-    id          bigserial PRIMARY KEY,
+    id_rejet    bigserial PRIMARY KEY,
     etape       text NOT NULL,
     table_source text NOT NULL,
     cle         text,
