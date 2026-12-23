@@ -2,55 +2,52 @@
 
 Ce document présente le modèle entité-relation (ERD) du projet, structuré en trois couches : **RAW** (ingestion), **CLEAN** (normalisation et faits) et **MARTS** (vues métier dbt).
 
-## Diagramme Entité-Relation
+## 1. Lignage des données (Data Lineage)
+
+Les tables brutes (`raw`) constituent la zone de staging/landing. Elles ne portent aucune contrainte d'intégrité relationnelle et alimentent le modèle dimensionnel via le pipeline ELT :
+
+```mermaid
+flowchart LR
+    subgraph RAW["Couche RAW (Staging & PII)"]
+        R1["raw.rh_salaries"]
+        R2["raw.sport_declare"]
+        R3["raw.adresses_salaries"]
+        R4["raw.route_cache"]
+    end
+
+    subgraph CLEAN["Couche CLEAN (Modèle dimensionnel)"]
+        C1["clean.dim_salarie"]
+        C2["clean.fact_trajet_valide"]
+        C3["clean.fact_activite"]
+        C4["clean.rejets"]
+    end
+
+    subgraph MARTS["Couche MARTS (Vues analytiques)"]
+        M1["marts.eligibilite_salarie"]
+        M2["marts.kpi_cout"]
+        M3["marts.kpi_activites_mensuelles"]
+        M4["marts.activites_live"]
+        M5["marts.suivi_pipeline"]
+    end
+
+    R1 & R2 --> C1
+    R3 & R4 --> C2
+    C1 & C2 --> M1 --> M2
+    C1 & C3 --> M3
+    C1 & C3 --> M4
+    C4 --> M5
+```
+
+---
+
+## 2. Diagramme Entité-Relation (Modèle Dimensionnel)
 
 ```mermaid
 ---
 title: Architecture Data - Primes & Bien-être Salariés
 ---
 erDiagram
-    direction TB
-
-    %% ==========================================
-    %% COUCHE RAW (Ingestion brute)
-    %% ==========================================
-    raw_rh_salaries {
-        int id_salarie PK
-        text nom
-        text prenom
-        date date_naissance
-        text bu
-        date date_embauche
-        int salaire_brut
-        text type_contrat
-        int jours_cp
-        text adresse_domicile
-        text moyen_deplacement
-        timestamptz charge_le
-    }
-
-    raw_sport_declare {
-        int id_salarie PK, FK
-        text sport_declare
-        timestamptz charge_le
-    }
-
-    raw_adresses_salaries {
-        int id_salarie PK, FK
-        text adresse_normalisee
-        boolean adresse_approximative
-        text_array anomalies
-    }
-
-    raw_route_cache {
-        text adresse_normalisee PK
-        text destination PK
-        text mode PK
-        int distance_m
-        int duree_s
-        text statut_api
-        timestamptz appele_le
-    }
+    direction LR
 
     %% ==========================================
     %% COUCHE CLEAN (Modèle dimensionnel)
@@ -188,21 +185,23 @@ erDiagram
     }
 
     %% ==========================================
-    %% RELATIONS INTRA-COUCHES
+    %% RELATIONS DIMENSIONNELLES & MARTS
     %% ==========================================
-    clean_dim_salarie ||--o| clean_fact_trajet_valide : "extension 1-1 (outrigger)"
-    clean_dim_salarie ||--o{ clean_fact_activite : "pratique"
-    clean_dim_salarie }o--o| clean_ref_sport : "id_sport"
-    clean_dim_salarie }o--|| clean_ref_mode_deplacement : "moyen_deplacement"
-    clean_ref_mode_deplacement }o--|| clean_config_parametres : "seuil_param"
+    clean_ref_sport ||--o{ clean_dim_salarie : "qualifie"
+    clean_config_parametres ||--o{ clean_ref_mode_deplacement : "configure seuil"
+    clean_ref_mode_deplacement ||--o{ clean_dim_salarie : "declare"
 
-    clean_dim_salarie ||..|| marts_eligibilite_salarie : "agrège"
-    marts_eligibilite_salarie ||..|{ marts_kpi_cout : "agrège par BU"
-    clean_fact_activite }o..|| marts_kpi_activites_mensuelles : "agrège par mois/BU"
-    clean_dim_salarie ||..|{ marts_kpi_activites_mensuelles : "joint BU"
-    clean_fact_activite ||..o{ marts_activites_live : "filtre (source=live)"
-    clean_dim_salarie ||..o{ marts_activites_live : "joint BU"
-    clean_rejets }o..o| marts_suivi_pipeline : "volumétrie"
+    clean_dim_salarie ||--o| clean_fact_trajet_valide : "valide distance"
+    clean_dim_salarie ||--o{ clean_fact_activite : "enregistre"
+
+    clean_dim_salarie ||--|| marts_eligibilite_salarie : "evalue"
+    clean_fact_trajet_valide ||--|| marts_eligibilite_salarie : "conditionne prime"
+    marts_eligibilite_salarie ||--o{ marts_kpi_cout : "agrege par BU"
+
+    clean_fact_activite ||--o{ marts_kpi_activites_mensuelles : "agrege mensuel"
+    clean_fact_activite ||--o{ marts_activites_live : "filtre live"
+
+    clean_rejets ||--o{ marts_suivi_pipeline : "audite"
 ```
 
 ## Légende des couches
