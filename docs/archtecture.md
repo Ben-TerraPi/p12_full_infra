@@ -107,7 +107,7 @@ erDiagram
     clean_config_parametres {
         text cle PK
         text valeur
-        date date_effet PK
+        date date_effet
     }
 
     clean_rejets {

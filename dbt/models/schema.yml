@@ -6,6 +6,11 @@ sources:
     schema: clean
     tables:
       - name: config_parametres
+        columns:
+          - name: cle
+            data_tests: [unique, not_null]
+          - name: valeur
+            data_tests: [not_null]
       - name: ref_sport
         columns:
           - name: id_sport

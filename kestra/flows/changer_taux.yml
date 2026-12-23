@@ -50,7 +50,7 @@ tasks:
           cur.execute(
               "INSERT INTO clean.config_parametres (cle, valeur, date_effet) "
               "VALUES ('taux_prime', %s, current_date) "
-              "ON CONFLICT (cle, date_effet) DO UPDATE SET valeur = EXCLUDED.valeur",
+              "ON CONFLICT (cle) DO UPDATE SET valeur = EXCLUDED.valeur, date_effet = EXCLUDED.date_effet",
               (str(taux),),
           )
           cur.execute(KPI)

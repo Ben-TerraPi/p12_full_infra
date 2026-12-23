@@ -32,10 +32,9 @@ CREATE TABLE IF NOT EXISTS raw.adresses_salaries (
 
 -- clean : paramètres, référentiels, données nettoyées, rejets -------------------------------------
 CREATE TABLE IF NOT EXISTS clean.config_parametres (
-    cle        text NOT NULL,
+    cle        text PRIMARY KEY,
     valeur     text NOT NULL,
-    date_effet date NOT NULL,
-    PRIMARY KEY (cle, date_effet)
+    date_effet date NOT NULL DEFAULT current_date
 );
 
 CREATE TABLE IF NOT EXISTS clean.ref_sport (

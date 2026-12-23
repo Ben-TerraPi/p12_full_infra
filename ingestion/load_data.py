@@ -168,7 +168,7 @@ def main() -> None:
 
         cur.executemany(
             "INSERT INTO clean.config_parametres (cle, valeur, date_effet) VALUES (%s, %s, %s) "
-            "ON CONFLICT (cle, date_effet) DO NOTHING",
+            "ON CONFLICT (cle) DO NOTHING",
             [(k, v, CONFIG_EFFECTIVE_DATE) for k, v in CONFIG_DEFAULTS],
         )
         cur.executemany(

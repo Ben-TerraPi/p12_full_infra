@@ -8,12 +8,7 @@ with params as (
         max(valeur::numeric) filter (where cle = 'min_activites_bien_etre') as min_activites,
         max(valeur::numeric) filter (where cle = 'jours_bien_etre') as jours,
         max(valeur::numeric) filter (where cle = 'jours_travailles_par_an') as jours_travailles
-    from (
-        select distinct on (cle) cle, valeur
-        from {{ source('clean', 'config_parametres') }}
-        where date_effet <= current_date
-        order by cle, date_effet desc
-    ) en_vigueur
+    from {{ source('clean', 'config_parametres') }}
 ),
 
 activites as (
