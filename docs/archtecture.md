@@ -178,21 +178,12 @@ erDiagram
     %% ==========================================
     %% RELATIONS INTRA-COUCHES
     %% ==========================================
-    raw_rh_salaries ||--o| raw_sport_declare : "1-à-1 ou 0"
-    raw_rh_salaries ||--|| raw_adresses_salaries : "1-à-1"
-    raw_adresses_salaries }o--|| raw_route_cache : "distance"
-
     clean_dim_salarie ||--o| clean_fact_trajet_valide : "extension 1-1 (outrigger)"
     clean_dim_salarie ||--o{ clean_fact_activite : "pratique"
     clean_dim_salarie }o--o| clean_ref_sport : "id_sport"
     clean_dim_salarie }o--|| clean_ref_mode_deplacement : "moyen_deplacement"
     clean_ref_mode_deplacement }o--|| clean_config_parametres : "seuil_param"
 
-    %% ==========================================
-    %% LIGNAGE INTER-COUCHES (Data Lineage)
-    %% ==========================================
-    raw_rh_salaries ||..|| clean_dim_salarie : "alimente"
-    raw_route_cache }o..|| clean_fact_trajet_valide : "calcule"
     clean_dim_salarie ||..|| marts_eligibilite_salarie : "agrège"
     marts_eligibilite_salarie ||..|{ marts_kpi_cout : "agrège par BU"
     clean_fact_activite }o..|| marts_kpi_activites_mensuelles : "agrège par mois/BU"

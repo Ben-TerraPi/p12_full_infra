@@ -44,9 +44,9 @@ Ce fichier est un **suivi vivant** : cocher les cases au fil de l'avancement et 
 - [x] Table `marts.suivi_pipeline` alimentée par les flows ; dashboard Grafana (volumétrie, statut, durée) ; alerte Slack en cas d'échec
 
 ### Phase 7 : restitution
-- [ ] Connexion Superset (rôle lecture seule), datasets sur `marts`
-- [ ] Dashboards : coûts, jours supplémentaires, pratique sportive, qualité
-- [ ] Cache court pour la démo
+- [x] Connexion Superset (rôle lecture seule), datasets sur `marts`
+- [x] Dashboards : coûts, jours supplémentaires, pratique sportive, qualité
+- [x] Cache court pour la démo
 
 ### Phase 8 : livrables
 - [ ] README détaillé (installation, lancement, schémas, choix)
