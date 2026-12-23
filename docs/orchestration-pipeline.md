@@ -7,43 +7,28 @@ Ce document détaille l'interaction entre l'orchestrateur principal (`pipeline_c
 ## 1. Schéma d'interaction et persistance des données
 
 ```mermaid
-flowchart TD
-    subgraph Simulations["Flows de démonstration (Kestra)"]
-        T["changer_taux.yml<br/>(ex: 5 % → 7 %)"]
-        A["nouvelle_activite.yml<br/>(activité live)"]
+flowchart LR
+    subgraph D["1. Simulation (Démo)"]
+        D1["changer_taux (ex: 7 %)"]
+        D2["nouvelle_activite (live)"]
     end
 
-    subgraph Storage["Stockage PostgreSQL (clean)"]
-        CP[("clean.config_parametres<br/>taux_prime: 0.07")]
-        FA[("clean.fact_activite<br/>- historique (3 299 lignes)<br/>- live (nouvelles lignes)")]
+    subgraph P["2. Rejeu : pipeline_complet"]
+        P1["charger_sources<br/><i>Préserve le taux (ON CONFLICT DO NOTHING)</i>"]
+        P2["generer_historique<br/><i>Préserve les activités live</i>"]
+        P3["dbt build<br/><i>Recalcule les modèles</i>"]
+        P1 --> P2 --> P3
     end
 
-    subgraph Pipeline["pipeline_complet.yml (Orchestrateur)"]
-        P1["1. charger_sources<br/>(ingestion.load_data)"]
-        P2["2. calculer_trajets<br/>(ingestion.calcul_routes)"]
-        P3["3. generer_historique<br/>(generator.generate_activities)"]
-        P4["4. dbt_build<br/>(dbt build)"]
+    subgraph R["3. Restitution (marts)"]
+        R1["kpi_cout : calculé avec taux à 7 %"]
+        R2["kpi_activites : agrège historique + live"]
     end
 
-    subgraph Marts["Couche Marts (Vues dbt / Superset)"]
-        M1["marts.kpi_cout<br/>(recalculé avec taux_prime = 7 %)"]
-        M2["marts.eligibilite_salarie<br/>& marts.kpi_activites_mensuelles<br/>(agrège historique + live)"]
-    end
-
-    %% Actions des flows de démo
-    T -->|"UPSERT cle = 'taux_prime'"| CP
-    A -->|"INSERT source = 'live'"| FA
-
-    %% Exécution du pipeline complet
-    P1 -->|"ON CONFLICT DO NOTHING<br/>(préserve taux modifié)"| CP
-    P1 --> P2
-    P2 --> P3
-    P3 -->|"DELETE & INSERT<br/>WHERE source = 'historique'<br/>(laisse 'live' intact)"| FA
-    P3 --> P4
-    P4 -->|"Lit config_parametres"| CP
-    P4 -->|"Lit fact_activite"| FA
-    P4 --> M1
-    P4 --> M2
+    D1 -->|"Taux modifié"| P1
+    D2 -->|"Lignes live"| P2
+    P3 --> R1
+    P3 --> R2
 ```
 
 ---
