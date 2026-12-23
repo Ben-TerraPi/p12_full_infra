@@ -91,3 +91,8 @@ models:
         data_tests: [not_null]
       - name: type_activite
         data_tests: [not_null]
+
+  - name: activites_live
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
