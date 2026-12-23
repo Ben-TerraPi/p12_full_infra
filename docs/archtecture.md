@@ -160,6 +160,18 @@ erDiagram
         numeric duree_h
     }
 
+    marts_activites_live {
+        bigint id PK
+        timestamptz horodatage
+        int id_salarie FK
+        text bu
+        text type_activite
+        numeric distance_km
+        numeric duree_minutes
+        text commentaire
+        boolean slack_envoye
+    }
+
     marts_suivi_pipeline {
         bigint id PK
         timestamptz enregistre_le
@@ -188,6 +200,8 @@ erDiagram
     marts_eligibilite_salarie ||..|{ marts_kpi_cout : "agrège par BU"
     clean_fact_activite }o..|| marts_kpi_activites_mensuelles : "agrège par mois/BU"
     clean_dim_salarie ||..|{ marts_kpi_activites_mensuelles : "joint BU"
+    clean_fact_activite ||..o{ marts_activites_live : "filtre (source=live)"
+    clean_dim_salarie ||..o{ marts_activites_live : "joint BU"
     clean_rejets }o..o| marts_suivi_pipeline : "volumétrie"
 ```
 
