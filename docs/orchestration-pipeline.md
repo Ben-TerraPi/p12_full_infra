@@ -2,6 +2,8 @@
 
 Ce document détaille l'interaction entre l'orchestrateur principal (`pipeline_complet.yml`) et les flows de démonstration (`changer_taux.yml`, `nouvelle_activite.yml`).
 
+**Principe** : les flows de démonstration simulent une modification de la source (un paramètre qui change, une activité qui arrive). Le pipeline complet, relancé ensuite, **conserve** ces modifications et les prend en compte. Les vues de la couche `marts` lisent l'état courant de la base : les résultats reflètent une modification dès qu'elle est enregistrée, et le rejeu du pipeline la préserve et revalide l'ensemble.
+
 ---
 
 ## 1. Schéma d'interaction et persistance des données
@@ -13,22 +15,30 @@ flowchart LR
         D2["nouvelle_activite (live)"]
     end
 
-    subgraph P["2. Rejeu : pipeline_complet"]
+    subgraph B["2. Base clean (source modifiée)"]
+        B1[("clean.config_parametres")]
+        B2[("clean.fact_activite")]
+    end
+
+    subgraph P["3. Rejeu : pipeline_complet"]
         P1["charger_sources<br/><i>Préserve le taux (ON CONFLICT DO NOTHING)</i>"]
-        P2["generer_historique<br/><i>Préserve les activités live</i>"]
-        P3["dbt build<br/><i>Recalcule les modèles</i>"]
+        P2["generer_historique<br/><i>Remplace l'historique, préserve les activités live</i>"]
+        P3["dbt build<br/><i>Recrée les vues et exécute les tests</i>"]
         P1 --> P2 --> P3
     end
 
-    subgraph R["3. Restitution (marts)"]
+    subgraph R["4. Restitution (marts : vues)"]
         R1["kpi_cout : calculé avec taux à 7 %"]
         R2["kpi_activites : agrège historique + live"]
     end
 
-    D1 -->|"Taux modifié"| P1
-    D2 -->|"Lignes live"| P2
-    P3 --> R1
-    P3 --> R2
+    D1 -->|"met à jour le taux"| B1
+    D2 -->|"insère une ligne source = live"| B2
+    P1 -.->|"n'écrase pas"| B1
+    P2 -.->|"ne touche pas aux lignes live"| B2
+    B1 -->|"lu en direct"| R1
+    B2 -->|"lu en direct"| R2
+    P3 -.->|"valide les résultats"| R
 ```
 
 ---
@@ -41,16 +51,21 @@ Quand `pipeline_complet.yml` est relancé après avoir exécuté les flows de si
 1. **Simulation** : `changer_taux.yml` effectue un `INSERT ... ON CONFLICT (cle) DO UPDATE` dans `clean.config_parametres`. Le nouveau taux (ex. `0.07`) et sa date d'effet sont immédiatement enregistrés.
 2. **Comportement dans `load_data.py`** : l'étape `charger_sources` insère les paramètres par défaut avec la clause `ON CONFLICT (cle) DO NOTHING`.
    * **Résultat** : la clé `taux_prime` n'est pas écrasée et conserve la valeur modifiée par la démo.
-3. **Prise en compte dans dbt** : `dbt build` régénère la vue `marts.kpi_cout` qui lit la dernière valeur en vigueur dans `clean.config_parametres`. Le coût total est donc calculé sur la base du nouveau taux.
+3. **Prise en compte dans les résultats** : la vue `marts.kpi_cout` lit la valeur en vigueur dans `clean.config_parametres` à chaque consultation. Le coût total est donc calculé avec le nouveau taux **dès l'enregistrement**, avant même de relancer le pipeline. `dbt build` recrée les définitions des vues et exécute les tests qui valident la cohérence des résultats (prime cohérente, coût des KPI égal à la somme des montants individuels).
 
 ### B. Gestion des activités en direct (`nouvelle_activite.yml`)
-1. **Simulation** : `nouvelle_activite.yml` appelle `generator.generate_activities live`, qui insère une ligne dans `clean.fact_activite` avec la colonne `source = 'live'`.
+1. **Simulation** : `nouvelle_activite.yml` appelle `generator.generate_activities live`, qui insère une ligne dans `clean.fact_activite` avec la colonne `source = 'live'`. Le flow lance ensuite le notifieur, qui annonce l'activité sur Slack.
 2. **Comportement dans `generate_activities.py historique`** : l'étape `generer_historique` purge et réinsère uniquement les lignes où :
    ```sql
    DELETE FROM clean.fact_activite WHERE source = 'historique';
    ```
-   * **Résultat** : les lignes où `source = 'live'` ne sont ni supprimées ni modifiées.
-3. **Prise en compte dans dbt** : les modèles `marts.eligibilite_salarie` et `marts.kpi_activites_mensuelles` agrègent l'ensemble de la table `clean.fact_activite`. Les activités `live` sont immédiatement comptabilisées dans le seuil des 15 activités et les totaux mensuels.
+   * **Résultat** : les lignes où `source = 'live'` ne sont ni supprimées ni modifiées, avec leur statut d'annonce Slack.
+3. **Prise en compte dans les résultats** : les vues `marts.eligibilite_salarie`, `marts.kpi_activites_mensuelles` et `marts.activites_live` lisent l'ensemble de la table `clean.fact_activite`. Les activités `live` sont donc comptabilisées dans le seuil des 15 activités et dans les totaux mensuels **dès leur insertion** ; le rejeu du pipeline les conserve.
+
+### C. Ce que le rejeu recharge réellement
+- **`charger_sources`** vide puis recharge les tables brutes `raw.*` à partir des fichiers Excel, et reconstruit `clean.dim_salarie`. Les paramètres, les activités et le cache des distances ne sont pas touchés.
+- **`calculer_trajets`** reconstruit `clean.fact_trajet_valide` à partir du cache `raw.route_cache` (clé : adresse, destination et mode) : aucun appel à Google Maps tant que les adresses et le mode ne changent pas.
+- **`generer_historique`** régénère l'historique sur 365 jours jusqu'à la veille, avec une graine fixe. La fenêtre glisse avec la date : le coût des journées bien-être peut donc varier légèrement d'un jour à l'autre, et un rejeu juste avant une démonstration ramène les valeurs de référence.
 
 ---
 
@@ -61,11 +76,25 @@ Quand `pipeline_complet.yml` est relancé après avoir exécuté les flows de si
 | **Taux de prime** | `changer_taux.yml` | `ON CONFLICT DO NOTHING` | **Conservé** (dernière valeur démo) |
 | **Activités live** | `nouvelle_activite.yml` | Ne touche qu'aux lignes `source = 'historique'` | **Conservées** et intégrées aux KPI |
 | **Activités historique** | `pipeline_complet.yml` | Régénération 12 mois glissants (graine fixe) | **Remplacées sans doublon** |
+| **Données RH et sport** | Fichiers Excel | Vidage puis rechargement complet de `raw.*`, reconstruction de `clean.dim_salarie` | **Rechargées** à l'identique de la source |
 | **Trajets domicile-travail** | Fichiers Excel RH | Vérification via `raw.route_cache` | **Cache préservé**, 0 appel API externe |
+| **Vues `marts`** | Toutes les sources | `dbt build` recrée les vues et lance les tests | **À jour en permanence** (les vues lisent la base en direct) |
 
 ---
 
-## 4. Réinitialisation complète (remise à zéro)
+## 4. Quand faut-il relancer `pipeline_complet` ?
+
+| Situation | Relance nécessaire ? |
+|---|---|
+| Changement de taux (`changer_taux`) | Non pour voir le résultat (vues en direct). Oui pour revalider l'ensemble avec les tests |
+| Nouvelle activité (`nouvelle_activite`) | Non pour la voir dans les KPI. Le flow lance lui-même l'annonce Slack |
+| Fichiers Excel modifiés (nouvelle source RH) | **Oui** : seul le rechargement les prend en compte |
+| Historique à rafraîchir (fenêtre glissante, avant une démonstration) | **Oui** |
+| Échec d'une étape | Oui : chaque étape est rejouable sans doublon |
+
+---
+
+## 5. Réinitialisation complète (remise à zéro)
 
 Pour revenir aux valeurs initiales d'usine avant une soutenance ou un test à blanc :
 
@@ -76,4 +105,4 @@ UPDATE clean.config_parametres SET valeur = '0.05', date_effet = '2000-01-01' WH
 -- 2. Supprimer les activités injectées lors des démonstrations live
 DELETE FROM clean.fact_activite WHERE source = 'live';
 ```
-Puis relancer simplement le flow `pipeline_complet` depuis Kestra.
+Les résultats de `marts` reviennent aussitôt aux valeurs initiales. Relancer ensuite le flow `pipeline_complet` depuis Kestra pour régénérer l'historique sur la fenêtre du jour et revalider l'ensemble.
