@@ -1,10 +1,10 @@
 # Modèle de Données (Architecture Medallion)
 
-Ce document présente le modèle entité-relation (ERD) du projet, structuré en trois couches : **RAW** (ingestion), **CLEAN** (normalisation et faits) et **MARTS** (vues métier dbt).
+Ce document présente le modèle entité-relation (ERD) du projet, structuré en trois couches : **RAW** (ingestion), **CLEAN** (normalisation et faits) et **MARTS** (vues métier dbt et table de suivi du pipeline).
 
 ## 1. Lignage des données (Data Lineage)
 
-Les tables brutes (`raw`) constituent la zone de staging/landing. Elles ne portent aucune contrainte d'intégrité relationnelle et alimentent le modèle dimensionnel via le pipeline ELT :
+Les tables brutes (`raw`) constituent la zone de staging/landing. Elles ne portent aucune clé étrangère et alimentent le modèle dimensionnel via le pipeline ELT :
 
 ```mermaid
 flowchart LR
@@ -20,22 +20,27 @@ flowchart LR
         C2["clean.fact_trajet_valide"]
         C3["clean.fact_activite"]
         C4["clean.rejets"]
+        C5["clean.config_parametres"]
+        C6["clean.ref_mode_deplacement"]
     end
 
-    subgraph MARTS["Couche MARTS (Vues analytiques)"]
+    subgraph MARTS["Couche MARTS (vues dbt et table de suivi)"]
         M1["marts.eligibilite_salarie"]
         M2["marts.kpi_cout"]
         M3["marts.kpi_activites_mensuelles"]
         M4["marts.activites_live"]
-        M5["marts.suivi_pipeline"]
+        M5["marts.suivi_pipeline (table)"]
     end
+
+    K["Kestra : monitoring/log_run.py"]
 
     R1 & R2 --> C1
     R3 & R4 --> C2
-    C1 & C2 --> M1 --> M2
+    C1 & C2 & C3 & C5 & C6 --> M1 --> M2
     C1 & C3 --> M3
     C1 & C3 --> M4
-    C4 --> M5
+    C1 & C2 & C3 & C4 -.->|"comptages de volumétrie"| K
+    K --> M5
 ```
 
 ---
@@ -119,7 +124,7 @@ erDiagram
     }
 
     %% ==========================================
-    %% COUCHE MARTS (Vues dbt)
+    %% COUCHE MARTS (Vues dbt et table de suivi)
     %% ==========================================
     marts_eligibilite_salarie {
         int id_salarie PK
@@ -196,12 +201,11 @@ erDiagram
 
     clean_dim_salarie ||--|| marts_eligibilite_salarie : "evalue"
     clean_fact_trajet_valide ||--|| marts_eligibilite_salarie : "conditionne prime"
+    clean_fact_activite }o--|| marts_eligibilite_salarie : "alimente le seuil des 15 activites"
     marts_eligibilite_salarie ||--o{ marts_kpi_cout : "agrege par BU"
 
     clean_fact_activite ||--o{ marts_kpi_activites_mensuelles : "agrege mensuel"
     clean_fact_activite ||--o{ marts_activites_live : "filtre live"
-
-    clean_rejets ||--o{ marts_suivi_pipeline : "audite"
 ```
 
 ## Légende des couches
@@ -210,11 +214,11 @@ erDiagram
 | :--- | :--- | :--- |
 | **Raw** | `raw_` | Données brutes issues des sources (RH, formulaires, cache API Google Maps). |
 | **Clean** | `clean_` | Données nettoyées, normalisées et structurées en étoile (dimensions, faits, référentiels et rejets). |
-| **Marts** | `marts_` | Modèles finaux exposés pour le reporting et le calcul des droits salariés et le monitoring (suivi_pipeline). |
+| **Marts** | `marts_` | Modèles finaux exposés pour le reporting et le calcul des droits salariés (vues dbt), plus la table de monitoring `suivi_pipeline` écrite par Kestra. |
 
 ### Caractéristiques de la table `marts.suivi_pipeline` :
 - **Clé primaire** : `id_suivi bigserial PRIMARY KEY` (clé surrogate incrémentale).
-- **Rôle** : Historisation des exécutions Kestra (`pipeline_complet`, `notifier_slack`, `changer_taux`).
+- **Rôle** : Historisation des exécutions Kestra (`pipeline_complet`, `notifier_slack`, `changer_taux`). Elle est alimentée par `monitoring/log_run.py`, appelé par une tâche finale et un bloc `errors` de chaque flow, qui enregistre le statut, la durée et la volumétrie. Elle ne dérive pas de `clean.rejets` et n'a pas de lien de clé avec les autres tables.
 - **Lecture** : Utilisée directement par le panneau Grafana via le rôle en lecture seule `reporting_ro`.
 
 ## Choix de modélisation et bonnes pratiques
@@ -223,7 +227,7 @@ erDiagram
    - Les attributs `bu` et `type_contrat` sont conservés directement dans `clean.dim_salarie`. Créer des dimensions dédiées (`dim_bu`) relèverait d'un schéma en flocon injustifié au vu du faible nombre de modalités et de l'absence d'attributs hiérarchiques propres.
 2. **Protection des PII (RGPD)** :
    - Les coordonnées postales (`adresse_domicile`, `adresse_normalisee`) restent strictement confinées dans `raw`.
-   - `clean.fact_trajet_valide` n'expose que les métriques anonymisées (`distance_km`, `statut`).
+   - `clean.fact_trajet_valide` n'expose aucune donnée directement identifiante : seulement des métriques (`distance_km`, `statut`) rattachées à l'identifiant du salarié, donc des données **pseudonymisées** et non anonymisées.
 3. **Intégrité référentielle en Data Warehouse ELT** :
    - Les tables dimensionnelles conservent des clés primaires naturelles ou techniques explicites.
-   - L'intégrité entre faits et dimensions est contrôlée via les tests dbt (`relationships`) et la table d'audit `clean.rejets`, évitant ainsi les verrous de clés étrangères PostgreSQL lors des réinjections idempotentes.
+   - L'intégrité entre faits et dimensions est contrôlée via les tests dbt (`relationships`) et la table d'audit `clean.rejets`. Le modèle n'utilise pas de clés étrangères PostgreSQL : elles empêcheraient de vider `clean.dim_salarie` (`TRUNCATE`) à chaque rechargement des sources, ce qui rendrait le pipeline non rejouable.
