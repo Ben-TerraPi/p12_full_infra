@@ -51,7 +51,7 @@ Quand `pipeline_complet.yml` est relancé après avoir exécuté les flows de si
 1. **Simulation** : `changer_taux.yml` effectue un `INSERT ... ON CONFLICT (cle) DO UPDATE` dans `clean.config_parametres`. Le nouveau taux (ex. `0.07`) et sa date d'effet sont immédiatement enregistrés.
 2. **Comportement dans `load_data.py`** : l'étape `charger_sources` insère les paramètres par défaut avec la clause `ON CONFLICT (cle) DO NOTHING`.
    * **Résultat** : la clé `taux_prime` n'est pas écrasée et conserve la valeur modifiée par la démo.
-3. **Prise en compte dans les résultats** : la vue `marts.kpi_cout` lit la valeur en vigueur dans `clean.config_parametres` à chaque consultation. Le coût total est donc calculé avec le nouveau taux **dès l'enregistrement**, avant même de relancer le pipeline. `dbt build` recrée les définitions des vues et exécute les tests qui valident la cohérence des résultats (prime cohérente, coût des KPI égal à la somme des montants individuels).
+3. **Prise en compte dans les résultats** : `changer_taux` met à jour `clean.config_parametres`. Les modèles marts sont des vues PostgreSQL : ils lisent donc le taux courant à chaque requête et recalculent immédiatement les montants. Relancer `pipeline_complet` n’est pas obligatoire pour voir le nouveau taux. Relancer dbt permet surtout de recréer les vues et d’exécuter les tests. pipeline_complet conserve ce taux avec `ON CONFLICT DO NOTHING`.
 
 ### B. Gestion des activités en direct (`nouvelle_activite.yml`)
 1. **Simulation** : `nouvelle_activite.yml` appelle `generator.generate_activities live`, qui insère une ligne dans `clean.fact_activite` avec la colonne `source = 'live'`. Le flow lance ensuite le notifieur, qui annonce l'activité sur Slack.
