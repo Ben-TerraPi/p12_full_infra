@@ -69,7 +69,7 @@ Trois schémas PostgreSQL : `raw` → `clean` → `marts`.
 - **Données nettoyées** :
   - `dim_salarie(id_salarie, bu, salaire_brut, type_contrat, date_embauche, moyen_deplacement, sport)` (`sport` = type d'activité normalisé, vide si aucun sport déclaré) : sans nom, prénom, naissance ni adresse.
   - `fact_activite(id, id_salarie, date_debut, date_fin, duree_s, type_activite, distance_m, commentaire, slack_envoye, slack_envoye_le)`.
-  - `geocode_cache(adresse_normalisee, mode, lat, lng, distance_m, duree_s, appele_le)`.
+  - `route_cache(adresse_normalisee, mode, lat, lng, distance_m, duree_s, appele_le)`.
   - `fact_trajet_valide(id_salarie, moyen_deplacement, distance_km, seuil_km, statut, adresse_approximative)` avec `statut` dans {`valide`, `incoherent`, `non_verifiable`, `non_concerne`}.
 - **Qualité** : `rejets(etape, table_source, cle, regle, severite, detail, detecte_le)` (`severite` : `erreur` ou `avertissement` ; `detail` ne contient jamais de donnée personnelle) et `resultats_tests(test, statut, nb_lignes, execute_le)`.
 

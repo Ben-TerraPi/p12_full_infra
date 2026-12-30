@@ -20,7 +20,7 @@ Ce fichier est un **suivi vivant** : cocher les cases au fil de l'avancement et 
 
 ### Phase 2 : validation des trajets (Google Maps)
 - [x] Clé API GCP, restriction de la clé, alerte de budget
-- [x] Géocodage + distance par mode, avec `clean.geocode_cache`
+- [x] Géocodage + distance par mode, avec `clean.route_cache`
 - [x] `clean.fact_trajet_valide` et règle 15 / 25 km
 - [x] Gestion des adresses approximatives et des échecs d'API (retry, statut `non_verifiable`)
 
@@ -49,8 +49,8 @@ Ce fichier est un **suivi vivant** : cocher les cases au fil de l'avancement et 
 - [x] Cache court pour la démo
 
 ### Phase 8 : livrables
-- [ ] README détaillé (installation, lancement, schémas, choix)
-- [ ] Support de soutenance, schéma draw.io, slide « trajectoire cloud »
+- [X] README détaillé (installation, lancement, schémas, choix)
+- [X] Support de soutenance, schéma draw.io, slide « trajectoire cloud »
 - [ ] Répétition des deux démos, plan B (vidéo)
 
 ## Questions ouvertes et hypothèses à valider
