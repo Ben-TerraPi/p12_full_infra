@@ -38,8 +38,8 @@ Indicateurs métier (confirmés en local par une requête sur `marts.kpi_cout`) 
 | Indicateur | Valeur |
 |---|---|
 | Bénéficiaires de la prime | 68, soit 172 482,50 € au taux de 5 % |
-| Bénéficiaires des journées bien-être | 77, soit 385 jours et 90 268,80 € |
-| **Coût total des avantages** | **262 751,30 €**, soit 3,24 % de la masse salariale (8,12 M€) |
+| Bénéficiaires des journées bien-être | 77, soit 385 jours et 86 309,66 € |
+| **Coût total des avantages** | **258 792,16 €**, soit 3,19 % de la masse salariale (8,12 M€) |
 
 ## 4. Contrôles réalisés
 
