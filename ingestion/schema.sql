@@ -32,14 +32,14 @@ CREATE TABLE IF NOT EXISTS raw.adresses_salaries (
 
 -- clean : paramètres, référentiels, données nettoyées, rejets -------------------------------------
 CREATE TABLE IF NOT EXISTS clean.config_parametres (
-    cle        text NOT NULL,
+    cle        text PRIMARY KEY,
     valeur     text NOT NULL,
-    date_effet date NOT NULL,
-    PRIMARY KEY (cle, date_effet)
+    date_effet date NOT NULL DEFAULT current_date
 );
 
 CREATE TABLE IF NOT EXISTS clean.ref_sport (
-    sport_declare  text PRIMARY KEY,
+    id_sport       serial PRIMARY KEY,
+    sport_declare  text    NOT NULL UNIQUE,
     type_activite  text    NOT NULL,
     avec_distance  boolean NOT NULL
 );
@@ -58,11 +58,12 @@ CREATE TABLE IF NOT EXISTS clean.dim_salarie (
     type_contrat      text,
     date_embauche     date,
     moyen_deplacement text,
+    id_sport          integer,
     sport             text
 );
 
 CREATE TABLE IF NOT EXISTS clean.rejets (
-    id          bigserial PRIMARY KEY,
+    id_rejet    bigserial PRIMARY KEY,
     etape       text NOT NULL,
     table_source text NOT NULL,
     cle         text,

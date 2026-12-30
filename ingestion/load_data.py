@@ -2,8 +2,8 @@
 construit clean.dim_salarie et enregistre les anomalies dans clean.rejets.
 
 Usage (depuis la racine du dépôt, venv activé) :
-    python -m src.load_data
-    python -m src.load_data --rh chemin/rh.xlsx --sport chemin/sport.xlsx
+    python -m ingestion.load_data
+    python -m ingestion.load_data --rh chemin/rh.xlsx --sport chemin/sport.xlsx
 
 Idempotent : un rejeu recharge les sources et reconstruit les tables dérivées sans doublon.
 Aucune donnée personnelle n'est affichée ni écrite dans clean.rejets.
@@ -15,12 +15,12 @@ from pathlib import Path
 
 import pandas as pd
 
-import ingestion as config_db
+from ingestion import config_db
 from ingestion.clean_data import normalize_address
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_RH = ROOT / "data" / "raw" / "Données_RH.xlsx"
-DEFAULT_SPORT = ROOT / "data" / "raw" / "Données_Sportive.xlsx"
+DEFAULT_RH = ROOT / "data" / "raw" / "rh_salaries.xlsx"
+DEFAULT_SPORT = ROOT / "data" / "raw" / "sport_declare.xlsx"
 
 RH_COLUMNS = {
     "ID salarié": "id_salarie",
@@ -45,7 +45,7 @@ CONFIG_DEFAULTS = [
     ("seuil_velo_trottinette_km", "25"),
     ("min_activites_bien_etre", "15"),
     ("jours_bien_etre", "5"),
-    ("jours_travailles_par_an", "218"),  # hypothèse à valider, voir docs/05-plan-de-travail.md
+    ("jours_travailles_par_an", "228"),  
     ("adresse_entreprise", "1362 Av. des Platanes, 34970 Lattes"),
 ]
 CONFIG_EFFECTIVE_DATE = "2000-01-01"
@@ -133,11 +133,14 @@ def read_excel(path: Path, columns: dict[str, str]) -> list[dict]:
     for col in df.columns:
         if pd.api.types.is_datetime64_any_dtype(df[col]):
             df[col] = df[col].dt.date
-    df = df.astype(object).where(df.notna(), None)
-    for col in ("sport_declare", "moyen_deplacement"):  # espaces parasites éventuels
-        if col in df.columns:
-            df[col] = df[col].map(lambda v: v.strip() if isinstance(v, str) else v)
-    return df.to_dict("records")
+    rows = []
+    for record in df.astype(object).to_dict("records"):
+        row = {k: (None if pd.isna(v) else v) for k, v in record.items()}  # cellule vide -> NULL
+        for col in ("sport_declare", "moyen_deplacement"):  # espaces parasites éventuels
+            if isinstance(row.get(col), str):
+                row[col] = row[col].strip() or None
+        rows.append(row)
+    return rows
 
 
 def main() -> None:
@@ -165,11 +168,12 @@ def main() -> None:
 
         cur.executemany(
             "INSERT INTO clean.config_parametres (cle, valeur, date_effet) VALUES (%s, %s, %s) "
-            "ON CONFLICT (cle, date_effet) DO NOTHING",
+            "ON CONFLICT (cle) DO NOTHING",
             [(k, v, CONFIG_EFFECTIVE_DATE) for k, v in CONFIG_DEFAULTS],
         )
         cur.executemany(
-            "INSERT INTO clean.ref_sport VALUES (%s, %s, %s) ON CONFLICT (sport_declare) DO UPDATE "
+            "INSERT INTO clean.ref_sport (sport_declare, type_activite, avec_distance) "
+            "VALUES (%s, %s, %s) ON CONFLICT (sport_declare) DO UPDATE "
             "SET type_activite = EXCLUDED.type_activite, avec_distance = EXCLUDED.avec_distance",
             REF_SPORT,
         )
@@ -204,9 +208,10 @@ def main() -> None:
         cur.execute(
             """
             TRUNCATE clean.dim_salarie;
-            INSERT INTO clean.dim_salarie
+            INSERT INTO clean.dim_salarie (id_salarie, bu, salaire_brut, type_contrat, date_embauche,
+                                           moyen_deplacement, id_sport, sport)
             SELECT r.id_salarie, r.bu, r.salaire_brut, r.type_contrat, r.date_embauche,
-                   r.moyen_deplacement, rs.type_activite
+                   r.moyen_deplacement, rs.id_sport, rs.type_activite
             FROM raw.rh_salaries r
             LEFT JOIN raw.sport_declare s USING (id_salarie)
             LEFT JOIN clean.ref_sport rs ON rs.sport_declare = s.sport_declare

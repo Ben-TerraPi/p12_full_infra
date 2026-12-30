@@ -1,0 +1,67 @@
+id: pipeline_complet
+namespace: sport_poc
+description: |
+  Pipeline complet : chargement des sources, validation des trajets (Google Maps),
+  génération de l'historique d'activités, puis transformations et tests dbt.
+  Rejouable : chaque étape l'est (cache des distances, historique remplacé sans doublon).
+
+tasks:
+  - id: charger_sources
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m ingestion.load_data
+
+  - id: calculer_trajets
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m ingestion.calcul_routes
+
+  - id: generer_historique
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m generator.generate_activities historique
+
+  - id: dbt_build
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace/dbt && dotenv -f /workspace/.env run --no-override -- dbt build
+  - id: suivi
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m monitoring.log_run --flow {{ flow.id }} --execution {{ execution.id }} --state SUCCESS --start "{{ execution.startDate }}"
+
+errors:
+  - id: suivi_echec
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m monitoring.log_run --flow {{ flow.id }} --execution {{ execution.id }} --state FAILED --start "{{ execution.startDate }}"

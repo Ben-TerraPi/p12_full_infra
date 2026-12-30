@@ -1,0 +1,43 @@
+id: notifier_slack
+namespace: sport_poc
+description: |
+  Annonce sur Slack les activités non encore annoncées (ajoutées en mode live).
+  Le déclencheur toutes les minutes est désactivé par défaut : l'activer dans l'interface
+  (onglet Triggers du flow) pour la démonstration.
+
+tasks:
+  - id: envoyer_messages
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m notifier.send_slack
+  - id: suivi
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m monitoring.log_run --flow {{ flow.id }} --execution {{ execution.id }} --state SUCCESS --start {{ execution.startDate }} --quiet-success
+
+triggers:
+  - id: chaque_minute
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "* * * * *"
+    disabled: false
+
+errors:
+  - id: suivi_echec
+    type: io.kestra.plugin.scripts.python.Commands
+    taskRunner:
+      type: io.kestra.plugin.core.runner.Process
+    env:
+      PGHOST: postgres
+      PYTHONPATH: /workspace
+    commands:
+      - cd /workspace && python3 -m monitoring.log_run --flow {{ flow.id }} --execution {{ execution.id }} --state FAILED --start "{{ execution.startDate }}"
