@@ -5,7 +5,7 @@ FROM kestra/kestra:${KESTRA_VERSION}
 
 USER root
 
-RUN python3 -m pip install --no-cache-dir --break-system-packages \
+RUN uv pip install --python /app/.venv/bin/python \
     "psycopg[binary]" pandas openpyxl "python-dotenv[cli]" dbt-postgres
 
 # Le runner Python de Kestra appelle "python" : on s'assure que la commande existe.
