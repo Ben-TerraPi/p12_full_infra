@@ -45,7 +45,7 @@ CONFIG_DEFAULTS = [
     ("seuil_velo_trottinette_km", "25"),
     ("min_activites_bien_etre", "15"),
     ("jours_bien_etre", "5"),
-    ("jours_travailles_par_an", "218"),  # hypothèse à valider, voir docs/05-plan-de-travail.md
+    ("jours_travailles_par_an", "228"),  
     ("adresse_entreprise", "1362 Av. des Platanes, 34970 Lattes"),
 ]
 CONFIG_EFFECTIVE_DATE = "2000-01-01"

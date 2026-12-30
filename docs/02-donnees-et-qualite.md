@@ -62,7 +62,7 @@ Trois schémas PostgreSQL : `raw` → `clean` → `marts`.
 - `adresses_salaries(id_salarie, adresse_normalisee, adresse_approximative, anomalies)` : adresses prêtes pour le géocodage (donnée personnelle, donc dans `raw`).
 
 ### `clean`
-- **Paramètres** : `config_parametres(cle, valeur, date_effet)` avec `taux_prime = 0.05`, `seuil_marche_running_km = 15`, `seuil_velo_trottinette_km = 25`, `min_activites_bien_etre = 15`, `jours_bien_etre = 5`, `adresse_entreprise`. Hypothèse à valider pour valoriser une journée : `jours_travailles_par_an = 218` (coût d'une journée = `salaire_brut / jours_travailles_par_an`).
+- **Paramètres** : `config_parametres(cle, valeur, date_effet)` avec `taux_prime = 0.05`, `seuil_marche_running_km = 15`, `seuil_velo_trottinette_km = 25`, `min_activites_bien_etre = 15`, `jours_bien_etre = 5`, `adresse_entreprise`. Hypothèse à valider pour valoriser une journée : `jours_travailles_par_an = 228` (coût d'une journée = `salaire_brut / jours_travailles_par_an`).
 - **Référentiels** :
   - `ref_sport(sport_declare, type_activite, avec_distance)`.
   - `ref_mode_deplacement(moyen_deplacement, eligible_prime, mode_google_maps, seuil_param)` : par exemple `Marche/running` → `walking`, `Vélo/Trottinette/Autres` → `bicycling`.
